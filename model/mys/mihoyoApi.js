@@ -169,6 +169,7 @@ export default class miHoYoApi {
 		try {
 			response = await fetch(url, param)
 		} catch (error) {
+			if (data.signal?.aborted && (type === 'qrCodeLogin' || type === 'qrCodeQuery')) return false
 			if (type === 'bbsGetCookie' || type === 'exchange') logger.warn('[换取CK] 接口请求失败')
 			else logger.error(error.toString())
 			return false
@@ -189,7 +190,8 @@ export default class miHoYoApi {
 			Bot.logger.mark('mys接口没有返回')
 			return false
 		}
-		if (res.retcode !== 0 && type !== 'bbsGetCookie' && type !== 'exchange') {
+		// 二维码到期也会返回非零业务码，不能将带登录票据的请求参数写入日志。
+		if (res.retcode !== 0 && !['bbsGetCookie', 'exchange', 'qrCodeLogin', 'qrCodeQuery'].includes(type)) {
 			Bot.logger.debug(`[米游社接口][请求参数] ${url} ${JSON.stringify(param)}`)
 		}
 		res.api = type

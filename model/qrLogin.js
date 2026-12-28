@@ -1,67 +1,171 @@
-import User from "./user.js";
-import utils from './mys/utils.js';
+import User from './user.js'
+import utils from './mys/utils.js'
 
-/**
- * 米游社扫码登录
- * 流程：createQRLogin 拿二维码 url+ticket → 轮询 queryQRLoginStatus → 拿 stoken 换 ck
- */
-export default class mysQrLogin {
-	constructor(e) {
-		this.e = e;
-		this.user = new User(e);
+const IMAGE_MS = 2 * 60 * 1000
+const CONFIRM_MS = 5 * 60 * 1000
+const POLL_MS = 5000
+// 同一用户跨群/私聊只保留最后一次请求，保留原事件用来撤回原会话的消息。
+const pending = new Map()
+
+function replyLimited(receipt) {
+	return [receipt, receipt?.error, receipt?.errors].flat().some(error =>
+		[error?.code, error?.err_code, error?.detail?.code].some(code => String(code) === '40034128'))
+}
+
+export default class MysQrLogin {
+	constructor(e, user = new User(e)) {
+		this.e = e
+		this.key = String(e.user_id)
+		this.user = user
+		this.device = utils.randomString(16)
 	}
 
-	async qrCodeLogin() {
-		let RedisData = await utils.redisGet(this.e.user_id, "GetQrCode")
-		if (RedisData) {
-			// 私聊发送 at 会报 retcode 1400，仅在群聊场景下 at 发起人
-			this.e.reply(this.e.isGroup ? [segment.at(this.e.user_id), `前置二维码未扫描，请勿重复触发指令`] : [`前置二维码未扫描，请勿重复触发指令`])
-			return false;
-		}
-		this.device = await utils.randomString(16)
-		let res = await this.user.getData("qrCodeLogin", {
-			device: this.device
-		}, false)
-		if (!res?.data) {
-			logger.error(`[扫码登录] 获取二维码失败`)
-			return false;
-		}
-		res.data["ticket"] = res.data["ticket"] || res?.data?.url.split("ticket=")[1]
-		return res
+	get current() {
+		return pending.get(this.key) === this
 	}
 
-	async GetQrCode(ticket) {
-		await utils.redisSet(this.e.user_id, "GetQrCode", { GetQrCode: 1 }, 60 * 5) //设置5分钟缓存避免重复触发
-		let res;
-		let RedisData = await utils.redisGet(this.e.user_id, "GetQrCode")
-		for (let n = 1; n < 60; n++) {
-			await utils.sleepAsync(5000)
-			res = await this.user.getData("qrCodeQuery", {
-				device: this.device, ticket
-			}, false)
-			if (res?.data?.status == "Scanned" && RedisData.GetQrCode == 1) {
-				logger.mark('[扫码登录] 二维码已扫描')
-				await this.e.reply("二维码已扫描，请确认登录", true)
-				RedisData.GetQrCode++;
-			}
-			if (res?.data?.status == "Confirmed") {
-				logger.mark('[扫码登录] 用户已确认登录')
-				break
-			}
+	withdraw() {
+		clearTimeout(this.imageTimer)
+		const receipt = this.receipt
+		this.receipt = null
+		if (receipt) void utils.recallMsg(this.e, receipt)
+	}
+
+	stop() {
+		this.withdraw()
+		this.controller?.abort()
+		this.wake?.()
+	}
+
+	// 请求超时只跳过这次查询；重新出码则同时停止旧请求和轮询等待。
+	async request(type, ticket) {
+		const controller = new AbortController()
+		this.controller = controller
+		const timeout = setTimeout(() => controller.abort(), 10000)
+		try {
+			return await this.user.getData(type, { device: this.device, ticket, signal: controller.signal }, false)
+		} catch {
+			if (this.current && !this.expired) logger.warn('[扫码登录] 米游社请求异常')
+			return false
+		} finally {
+			clearTimeout(timeout)
+			this.controller = null
 		}
-		await utils.redisDel(this.e.user_id, 'GetQrCode')
-		if (res?.data?.status !== 'Confirmed' || !Array.isArray(res?.data?.tokens) || !res?.data?.user_info) {
-			await this.e.reply("验证超时", true)
+	}
+
+	async login(buildMessage) {
+		const previous = pending.get(this.key)
+		pending.set(this.key, this)
+		previous?.stop()
+		try {
+			const result = await this.request('qrCodeLogin')
+			if (!this.current) return false
+			const url = result?.data?.url
+			const ticket = result?.data?.ticket || url?.split('ticket=')[1]?.split('&')[0]
+			if (!url || !ticket) {
+				await this.e.reply('二维码获取失败，请重新发送【#扫码登录】', true)
+				return false
+			}
+			let message
+			try {
+				message = await buildMessage(url)
+			} catch {
+				logger.error('[扫码登录] 二维码图片生成失败')
+				if (this.current) await this.e.reply('二维码图片生成失败，请稍后重试~', true)
+				return false
+			}
+			if (!this.current) return false
+			let receipt
+			try {
+				receipt = await this.e.reply(message)
+			} catch {
+				logger.warn('[扫码登录] 二维码发送失败')
+				return false
+			}
+			const id = receipt?.message_id
+			const hasId = Array.isArray(id) ? id.length > 0 : Boolean(id)
+			if (!hasId && (receipt === false || receipt?.ok === false || receipt?.error || Array.isArray(id) || replyLimited(receipt))) {
+				logger.warn('[扫码登录] 未发送二维码，停止本次登录')
+				return false
+			}
+			// 发送过程中被取代的消息也走 finally 撤回，绝不启动旧码轮询。
+			this.receipt = receipt
+			if (!this.current) return false
+			this.imageTimer = setTimeout(() => this.withdraw(), IMAGE_MS)
+			const confirmed = await this.waitForConfirmation(ticket)
+			if (!this.current || !confirmed) return false
+			const credentials = await this.exchange(confirmed)
+			return this.current && credentials
+		} finally {
+			this.stop()
+			if (this.current) pending.delete(this.key)
+		}
+	}
+
+	async waitForConfirmation(ticket) {
+		const e = this.e
+		const end = Date.now() + CONFIRM_MS
+		let scanned = false
+		const deadline = setTimeout(() => {
+			this.expired = true
+			this.stop()
+		}, CONFIRM_MS)
+		try {
+			while (this.current && !this.expired && Date.now() < end) {
+				await new Promise(resolve => {
+					const timer = setTimeout(resolve, POLL_MS)
+					this.wake = () => { clearTimeout(timer); resolve() }
+				})
+				this.wake = null
+				if (!this.current || this.expired || Date.now() >= end) break
+				const res = await this.request('qrCodeQuery', ticket)
+				if (!this.current || this.expired || Date.now() >= end) break
+				// 撤图不等于取消确认；只有米游社明确判失效，才提前结束当前票据。
+				if (res?.retcode === -3501 || res?.data?.status === 'Expired') {
+					this.withdraw()
+					await e.reply('二维码已失效，请重新发送【#扫码登录】', true)
+					return false
+				}
+				if (res?.retcode !== 0) continue
+				if (res.data?.status === 'Confirmed') {
+					this.withdraw()
+					logger.mark('[扫码登录] 用户已确认登录')
+					return res
+				}
+				if (res.data?.status === 'Scanned' && !scanned) {
+					scanned = true
+					logger.mark('[扫码登录] 二维码已扫描')
+					try {
+						const notice = await e.reply('二维码已扫描，请确认登录', true)
+						if (replyLimited(notice)) return false
+					} catch (error) {
+						if (replyLimited(error)) return false
+						logger.warn('[扫码登录] 扫码提示发送失败，继续等待确认')
+					}
+				}
+			}
+			if (this.current) await e.reply('登录确认已超时，请重新发送【#扫码登录】', true)
+			return false
+		} finally {
+			clearTimeout(deadline)
+		}
+	}
+
+	async exchange(res) {
+		const e = this.e
+		if (!Array.isArray(res.data.tokens) || !res.data.user_info) {
+			await e.reply('登录凭证不完整，请重新扫码~', true)
 			return false
 		}
 		const uid = res.data.user_info.aid || res.data.user_info.uid || res.data.user_info.account_id
 		const mid = res.data.user_info.mid
 		let token = (res.data.tokens.find(i => i.name === "stoken" || i.name === "stoken_v2") || res.data.tokens[0])?.token
 		if (!(uid && token && mid)) {
-			await this.e.reply("stoken获取不完整请重新扫码", true);
+			await e.reply('登录凭证不完整，请重新扫码~', true)
 			return false
 		}
 		let UserData = await this.user.getData("bbsGetCookie", { cookies: `stoken=${token}&uid=${uid}&mid=${mid}` }, false)
+		if (!this.current) return false
 		if (!UserData?.data?.cookie_token) {
 			await this.e.reply('登录凭证换取失败，请稍后重新扫码~', true)
 			return false

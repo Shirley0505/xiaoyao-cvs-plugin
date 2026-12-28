@@ -1,7 +1,7 @@
 import {
 	isV3
 } from '../components/Changelog.js'
-import mys from "../model/qrLogin.js"
+import MysQrLogin from "../model/qrLogin.js"
 import Common from "../components/Common.js";
 import utils from '../model/mys/utils.js';
 import User from '../model/user.js';
@@ -36,41 +36,32 @@ export async function qrCodeLogin(e, { render }) {
 			return false;
 		}
 	}
-	let Mys = new mys(e)
-	let res = await Mys.qrCodeLogin()
-	if (!res?.data) return false;
-	const originalReply = e.reply
-	e._reply = originalReply
-	// 群聊才 at；图片生成期间临时收集回复，完成或失败都恢复原 reply。
-	let sendMsg = e.isGroup ? [segment.at(e.user_id), '\n请扫码以完成绑定\n'] : ['请扫码以完成绑定\n']
-	const prefixLength = sendMsg.length
-	e.reply = (msg) => { sendMsg.push(msg) }
-	try {
-		const qrData = createQrRenderData(res.data.url)
-		const result = await renderQrWithFallback(qrData, {
-			onFallback: () => logger.warn('[扫码登录] 本地出图失败，回退 Puppeteer'),
-			renderPuppeteer: async data => {
-				await Common.render('qrCode/index', data, { e, render, scale: 1.2, retMsgId: true })
-				if (sendMsg.length === prefixLength) throw new Error('二维码渲染无结果')
-			}
-		})
-		if (result.mode === 'http') sendMsg.push(segment.image(result.image))
-		logger.debug(`[扫码登录] 出图路径：${result.mode === 'http' ? 'HTTP取码＋本地合成' : 'Puppeteer兜底'}`)
-		if (sendMsg.length === prefixLength) throw new Error('二维码渲染无结果')
-		let r = await originalReply.call(e, sendMsg)
-		utils.recallMsg(e, r, 30) // 默认30秒后撤回二维码
-	} catch {
-		// 不记录渲染数据或异常正文，避免登录二维码中的票据进入日志。
-		logger.error('[扫码登录] 二维码图片生成或发送失败')
-		await originalReply.call(e, '二维码图片生成失败，请稍后重试~', true)
-		return true
-	} finally {
-		e.reply = originalReply
+	const login = new MysQrLogin(e)
+	const credentials = await login.login(url => buildQrMessage(e, render, url))
+	if (credentials) await bindSkCK(e, credentials)
+	return true
+}
+
+async function buildQrMessage(e, render, url) {
+	let image
+	const result = await renderQrWithFallback(createQrRenderData(url), {
+		onFallback: () => logger.warn('[扫码登录] 本地出图失败，回退 Puppeteer'),
+		renderPuppeteer: async data => {
+			// 仅收集渲染结果，不能覆盖原事件的被动回复上下文。
+			const capture = { reply: msg => { image = msg } }
+			await Common.render('qrCode/index', data, { e: capture, render, scale: 1.2 })
+			if (!image) throw new Error('二维码渲染无结果')
+		}
+	})
+	const tip = '请在2分钟内扫码，5分钟内确认登录。重新发送【#扫码登录】可换新码。'
+	const official = [e.bot?.adapter, e.adapter, e.bot?.version].some(adapter =>
+		[adapter?.id, adapter?.name, adapter].some(id => typeof id === 'string' && id.toLowerCase() === 'qqbot'))
+	if (official && e.bot?.sdk) {
+		const file = result.mode === 'http' ? result.image : image?.file ?? image?.data?.file ?? image
+		return { type: 'raw', data: [{ type: 'text', text: tip }, { type: 'image', file }] }
 	}
-	res = await Mys.GetQrCode(res.data.ticket)
-	if (!res) return true;
-	await bindSkCK(e, res)
-	return true;
+	if (result.mode === 'http') image = segment.image(result.image)
+	return e.isGroup ? [segment.at(e.user_id), `\n${tip}\n`, image] : [`${tip}\n`, image]
 }
 
 /**

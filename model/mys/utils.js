@@ -68,20 +68,22 @@ export async function getCookieMap(cookie) {
 	return cookieMap || {};
 }
 
-/**
- * 延时撤回消息，用于二维码过期后自动清理
- * @param {e} e
- * @param {撤回的消息id} r
- * @param {多久撤回(秒)} times
- */
-export function recallMsg(e, r, times) {
-	setTimeout(() => {
-		if (e?.group?.recallMsg && r?.message_id) {
-			e?.group?.recallMsg(r?.message_id)
-		} else if (e?.friend?.recallMsg && r?.message_id) {
-			e?.friend?.recallMsg(r?.message_id)
+/** 只撤回出码时的回复。QQBot 的 message_id 可能是一组 ID，交给原会话处理。 */
+export async function recallMsg(e, receipt) {
+	try {
+		const id = receipt?.message_id
+		const chat = e.isPrivate ? e.friend : (e.group ?? e.friend)
+		if (!id || (Array.isArray(id) && !id.length) || typeof chat?.recallMsg !== 'function') {
+			logger.warn('[扫码登录] 未取得二维码消息回执或当前会话不支持撤回')
+			return
 		}
-	}, 1000 * times)
+		const result = await chat.recallMsg(id)
+		if (result === false || (Array.isArray(result) && result.includes(false))) {
+			logger.warn('[扫码登录] 平台未能撤回二维码消息')
+		}
+	} catch {
+		logger.warn('[扫码登录] 撤回二维码消息失败')
+	}
 }
 
 export async function replyMake(e, _msg, lenght) {
