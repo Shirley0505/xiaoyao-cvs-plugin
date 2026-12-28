@@ -106,6 +106,7 @@ export default class MysQrLogin {
 		const e = this.e
 		const end = Date.now() + CONFIRM_MS
 		let scanned = false
+		let timeoutMessage = '登录确认已超时，请重新发送【#扫码登录】'
 		const deadline = setTimeout(() => {
 			this.expired = true
 			this.stop()
@@ -120,11 +121,12 @@ export default class MysQrLogin {
 				if (!this.current || this.expired || Date.now() >= end) break
 				const res = await this.request('qrCodeQuery', ticket)
 				if (!this.current || this.expired || Date.now() >= end) break
-				// 撤图不等于取消确认；只有米游社明确判失效，才提前结束当前票据。
 				if (res?.retcode === -3501 || res?.data?.status === 'Expired') {
-					this.withdraw()
-					await e.reply('二维码已失效，请重新发送【#扫码登录】', true)
-					return false
+					// 失效后不再查旧码。撤图由两分钟定时器负责，等原五分钟截止或换码唤醒。
+					timeoutMessage = '二维码已失效，请重新发送【#扫码登录】'
+					await new Promise(resolve => { this.wake = resolve })
+					this.wake = null
+					break
 				}
 				if (res?.retcode !== 0) continue
 				if (res.data?.status === 'Confirmed') {
@@ -144,7 +146,7 @@ export default class MysQrLogin {
 					}
 				}
 			}
-			if (this.current) await e.reply('登录确认已超时，请重新发送【#扫码登录】', true)
+			if (this.current && Date.now() >= end) await e.reply(timeoutMessage, true)
 			return false
 		} finally {
 			clearTimeout(deadline)

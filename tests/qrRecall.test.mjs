@@ -146,18 +146,44 @@ test('换取凭证期间重发，旧结果不提交绑定', async t => {
   assert.ok((await fresh.done).cookie)
 })
 
-test('网络异常不误撤，米游社明确失效 -3501 后结束且立即可换码', async t => {
+test('米游社 -3501：2 分钟只撤图，停止查旧码，满 5 分钟只提示一次', async t => {
   const { issue, tick } = setup(t)
-  const a = await issue(1, { query: n => { if (n === 1) throw Error('network'); return { retcode: -3501, data: null } } })
-  await tick(5)
-  assert.equal(a.recalls.length, 0)
-  await tick(5)
+  const a = await issue(1, { query: n => {
+    if (n === 1) throw Error('network')
+    return n < 24 ? state('Created') : { retcode: -3501, data: null }
+  } })
+  await tick(119)
+  assert.deepEqual(a.recalls, [])
+  await tick(1)
+  assert.deepEqual(a.recalls, [['friend', 1]])
+  assert.deepEqual(a.messages, [])
+  await tick(179)
+  assert.equal(a.polls, 24)
+  assert.deepEqual(a.messages, [])
+  await tick(1)
   assert.equal(await a.done, false)
-  assert.match(a.messages[0], /失效/)
+  await tick(300)
+  assert.deepEqual(a.messages, ['二维码已失效，请重新发送【#扫码登录】'])
   assert.equal(a.recalls.length, 1)
-  const b = await issue(2, { query: () => confirmed })
-  await tick(5)
-  assert.ok((await b.done).cookie)
+})
+
+test('撤图后收到 Expired 再换码：旧提醒取消，新码从发出起另计 5 分钟', async t => {
+  const { issue, tick } = setup(t)
+  const old = await issue(['qr-A'], { group: true, query: n => n < 25 ? state('Created') : state('Expired') })
+  await tick(180)
+  assert.equal(old.polls, 25)
+  assert.deepEqual(old.recalls, [['group', ['qr-A']]])
+  const fresh = await issue('qr-B')
+  assert.equal(await old.done, false)
+  await tick(120)
+  assert.deepEqual(old.messages, [])
+  assert.deepEqual(fresh.recalls, [['friend', 'qr-B']])
+  await tick(179)
+  assert.deepEqual(fresh.messages, [])
+  await tick(1)
+  assert.equal(await fresh.done, false)
+  assert.deepEqual(fresh.messages, ['登录确认已超时，请重新发送【#扫码登录】'])
+  assert.deepEqual(old.messages, [])
 })
 
 test('平台拒绝撤回不会阻断登录，也不透传错误详情', async t => {
