@@ -1,50 +1,10 @@
 [
-  {
-    "id": "fontaine",
-    "color": "#456ab4",
-    "soft": "#edf2fc",
-    "files": {
-      "background": "assets/fontaine-scene-01.jpg"
-    }
-  },
-  {
-    "id": "mondstadt",
-    "color": "#438873",
-    "soft": "#eaf5ef",
-    "files": {
-      "background": "assets/mondstadt-scene-01.jpg"
-    }
-  },
-  {
-    "id": "liyue",
-    "color": "#a37c46",
-    "soft": "#faf3e7",
-    "files": {
-      "background": "assets/liyue-scene-01.jpg"
-    }
-  },
-  {
-    "id": "inazuma",
-    "color": "#7c61a7",
-    "soft": "#f2edfa",
-    "files": {
-      "background": "assets/inazuma-scene-01.jpg"
-    }
-  },
-  {
-    "id": "penacony",
-    "color": "#a36e92",
-    "soft": "#f8edf5",
-    "files": {
-      "background": "assets/sr-background.jpg"
-    }
-  },
-  {
-    "id": "new-eridu",
-    "color": "#477f87",
-    "soft": "#edf5f4",
-    "files": {
-      "background": "assets/zzz-background.jpg"
-    }
-  }
+  {"id": "login-card-01", "files": {"background": "assets/login-card-01.jpg"}},
+  {"id": "login-card-02", "files": {"background": "assets/login-card-02.jpg"}},
+  {"id": "login-card-03", "files": {"background": "assets/login-card-03.jpg"}},
+  {"id": "login-card-04", "files": {"background": "assets/login-card-04.jpg"}},
+  {"id": "login-card-05", "files": {"background": "assets/login-card-05.jpg"}},
+  {"id": "login-card-06", "files": {"background": "assets/login-card-06.jpg"}},
+  {"id": "login-card-07", "files": {"background": "assets/login-card-07.jpg"}},
+  {"id": "login-card-08", "files": {"background": "assets/login-card-08.jpg"}}
 ]

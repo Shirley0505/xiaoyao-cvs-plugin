@@ -1,8 +1,10 @@
 # 扫码主题素材来源
 
-## 当前随机官方背景（6 张）
+## 当前扫码卡片（8 张）
 
-当前不展示角色立绘，背景仅做等比裁切、压缩；版权归相应权利人所有。
+`assets/login-card-01.jpg` 至 `assets/login-card-08.jpg` 由维护者提供，按原尺寸 724×1086 转为 JPEG。卡片自带标题、步骤及安全提示，二维码在登录时生成。版权归相应权利人所有。
+
+## 旧版场景背景（6 张）
 
 - 原神 / `assets/fontaine-scene-01.jpg`、`assets/mondstadt-scene-01.jpg`、`assets/liyue-scene-01.jpg`、`assets/inazuma-scene-01.jpg`：沿用原有官网场景，来源见下方地区风景记录。
 - 星穹铁道 / `assets/sr-background.jpg`：匹诺康尼官网背景 https://fastcdn.hoyoverse.com/content-v2/hkrpg/122138/142b8ee261becf57c6e5063a1e95cfbd_5767431770702601253.jpg

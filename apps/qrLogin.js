@@ -49,20 +49,18 @@ async function buildQrMessage(e, render, url) {
 		renderPuppeteer: async data => {
 			// 仅收集渲染结果，不能覆盖原事件的被动回复上下文。
 			const capture = { reply: msg => { image = msg } }
-			await Common.render('qrCode/index', data, { e: capture, render, scale: 1.2 })
+			await Common.render('qrCode/index', data, { e: capture, render, scale: 1 })
 			if (!image) throw new Error('二维码渲染无结果')
 		}
 	})
-	const tip = '请在2分钟内扫码，5分钟内确认登录。重新发送【#扫码登录】可换新码。'
 	const official = [e.bot?.adapter, e.adapter, e.bot?.version].some(adapter =>
 		[adapter?.id, adapter?.name, adapter].some(id => typeof id === 'string' && id.toLowerCase() === 'qqbot'))
 	if (official && e.bot?.sdk) {
 		const file = result.mode === 'http' ? result.image : image?.file ?? image?.data?.file ?? image
-		return { type: 'raw', data: [{ type: 'image', file }, { type: 'text', text: tip }] }
+		return { type: 'raw', data: [{ type: 'image', file }] }
 	}
 	if (result.mode === 'http') image = segment.image(result.image)
-	const message = [image, tip]
-	return e.isGroup ? [segment.at(e.user_id), '\n', ...message] : message
+	return e.isGroup ? [segment.at(e.user_id), '\n', image] : [image]
 }
 
 /**

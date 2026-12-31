@@ -19,9 +19,9 @@ for (const [i, theme] of themes.entries()) {
     assert.notEqual(selected.files, theme.files)
   })
 }
-test('六张独立背景，不再依赖角色立绘', () => {
-  assert.equal(themes.length, 6)
-  assert.equal(new Set(themes.map(t => t.files.background)).size, 6)
+test('八张独立扫码卡片，不叠加额外立绘', () => {
+  assert.equal(themes.length, 8)
+  assert.equal(new Set(themes.map(t => t.files.background)).size, 8)
   assert.ok(themes.every(t => !t.files.character))
 })
 test('随机边界与异常数值不会返回空主题', () => {
