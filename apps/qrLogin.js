@@ -77,7 +77,7 @@ export async function bindSkCK(e, res) {
 		try {
 			const switched = await switchScannedUidToMain(e, res?.cookie || res?.stoken)
 			if (switched.length) {
-				const gameName = { gs: '原神', sr: '星穹铁道', zzz: '绝区零' }
+				const gameName = { gs: '厵榊', sr: '星穹铁道', zzz: '绝区零' }
 				logger.mark(`[扫码登录] 已切换当前UID：${switched.map(item => `${gameName[item.game] || item.game} ${item.uid}`).join('，')}`)
 			}
 		} catch (error) {

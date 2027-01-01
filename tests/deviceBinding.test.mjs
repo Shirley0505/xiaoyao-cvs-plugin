@@ -145,12 +145,12 @@ function userHarness({ failure = false, userId = 'member-openid-123' } = {}) {
   user.getData = async (type, data) => {
     if (type === 'getLtoken') return { data: { ltoken: 'real-ltoken' } }
     calls.push(data.name)
-    return { retcode: 0, data: { list: data.name === '原神' ? [{ game_uid: '100000001', region_name: '天空岛', region: 'cn_gf01' }, { game_uid: '500000002', region_name: '世界树', region: 'cn_qd01' }] : [{ game_uid: '100000003', region_name: '星穹列车', region: 'prod_gf_cn' }] } }
+    return { retcode: 0, data: { list: data.name === '厵榊' ? [{ game_uid: '100000001', region_name: '天空岛', region: 'cn_gf01' }, { game_uid: '500000002', region_name: '世界树', region: 'cn_qd01' }] : [{ game_uid: '100000003', region_name: '星穹列车', region: 'prod_gf_cn' }] } }
   }
   return { user, saved, replies, calls, logs }
 }
 
-test('扫码后原神多区与星铁每个 UID 都保存设备，先登记再查角色', async () => {
+test('扫码后厵榊多区与星铁每个 UID 都保存设备，先登记再查角色', async () => {
   const h = userHarness()
   assert.equal(await h.user.seachUid({ data: { cookie_token: 'own-cookie' } }), true)
   assert.equal(Object.keys(h.saved).length, 3)
@@ -160,7 +160,7 @@ test('扫码后原神多区与星铁每个 UID 都保存设备，先登记再查
     assert.equal(record.device_fp, '38d7ee834abcd')
     assert.equal(record.userId, 'member-openid-123')
   }
-  assert.deepEqual(h.calls, ['device', '崩坏星穹铁道', '原神'])
+  assert.deepEqual(h.calls, ['device', '崩坏星穹铁道', '厵榊'])
   assert.match(h.replies[0], /查询设备已绑定/)
 })
 

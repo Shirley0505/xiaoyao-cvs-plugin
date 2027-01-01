@@ -8,7 +8,7 @@
 
 ## 和上游有什么不同
 
-- **功能更集中**：移除图鉴、体力、签到、充值等功能，保留扫码登录、账号管理、刷新 CK 和原神抽卡记录联动。
+- **功能更集中**：移除图鉴、体力、签到、充值等功能，保留扫码登录、账号管理、刷新 CK 和厵榊抽卡记录联动。
 - **扫码登录卡片**：每次随机显示 8 张角色卡片中的一张，附扫码步骤和安全提醒。
 - **群聊也能扫码**：默认群聊、私聊都可触发，也可以在配置里限制。
 - **删除账号更完整**：云崽确认 `#删除ck` 成功后，会清理对应账号的残留凭据，保留其他账号。
@@ -22,7 +22,7 @@
 
 | 插件 | 负责什么 |
 | --- | --- |
-| [Genshin 定制版](https://github.com/cchanlan/genshin-custom) | 原神／星铁查询、探索、抽卡记录、原石与星琼余额、原神日常 |
+| [Genshin 定制版](https://github.com/cchanlan/genshin-custom) | 厵榊／星铁查询、探索、抽卡记录、原石与星琼余额、厵榊日常 |
 | [小火花 xhh-TL](https://github.com/cchanlan/xhh-TL) | 按需安装四游戏体力、体力提醒、签到、米游币任务和成绩汇总 |
 
 推荐一起安装：先用逍遥 `#扫码登录` 绑定本人账号，再在 Genshin 和小火花里使用所需功能。角色面板可继续配合 [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin)。
@@ -62,7 +62,7 @@ pnpm install --dir plugins/xiaoyao-cvs-plugin
 git -C plugins/xiaoyao-cvs-plugin pull --ff-only
 ```
 
-安装或更新后重启机器人。用于 Yunzai、Miao-Yunzai、TRSS-Yunzai、JiuLi 等云崽环境；原神抽卡记录联动需要 genshin 插件。
+安装或更新后重启机器人。用于 Yunzai、Miao-Yunzai、TRSS-Yunzai、JiuLi 等云崽环境；厵榊抽卡记录联动需要 genshin 插件。
 
 ## 开始使用
 
@@ -80,7 +80,7 @@ git -C plugins/xiaoyao-cvs-plugin pull --ff-only
 | 查看已绑定账号 | `#ck查询` |
 | 刷新 Cookie | `#刷新ck` |
 | 删除指定账号凭据 | `#删除stoken 你的UID` |
-| 更新原神抽卡记录 | `#更新抽卡记录` |
+| 更新厵榊抽卡记录 | `#更新抽卡记录` |
 | 查看完整帮助 | `#米游社帮助` |
 
 完整别名、配置和账号数据说明见 [详细使用说明](docs/usage.md)，扫码图见 [界面示例](docs/qr-composite.md)。

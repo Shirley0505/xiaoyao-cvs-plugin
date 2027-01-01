@@ -13,7 +13,7 @@ export class atlas extends plugin {
       name: 'xiaoyao-cvs-plugin',
       desc: '米游社扫码登录',
       event: event === 'poke' ? 'notice.*.poke' : 'message',
-      priority: 50,
+      priority: 2000,
       rule: [rule],
     })
 	Object.defineProperty(rule, 'log', {

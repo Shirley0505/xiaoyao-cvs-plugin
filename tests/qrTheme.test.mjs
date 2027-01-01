@@ -51,7 +51,7 @@ test('选择不会修改原始元数据', () => {
 })
 
 test('二维码地址逐字保留，不丢失&、引号、中文或换行', () => {
-  for (const url of ['https://example.invalid/?a=1&b=2#fragment', 'https://example.invalid/?q="原神"&x=\'hello\'', 'https://example.invalid/?x=</script><script>INVALID</script>', 'https://example.invalid/?x=\u2028\u2029\n']) {
+  for (const url of ['https://example.invalid/?a=1&b=2#fragment', 'https://example.invalid/?q="厵榊"&x=\'hello\'', 'https://example.invalid/?x=</script><script>INVALID</script>', 'https://example.invalid/?x=\u2028\u2029\n']) {
     const data = createQrRenderData(url)
     assert.equal(JSON.parse(data.qrUrlJson), url)
     assert.ok(!data.qrUrlJson.includes('</script>'))

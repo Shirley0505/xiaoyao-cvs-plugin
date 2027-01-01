@@ -47,7 +47,7 @@ let rule = {
 };
 
 lodash.forEach(rule, (r) => {
-	r.priority = r.priority || 50;
+	r.priority = 2000;
 	r.prehash = true;
 	r.hashMark = true;
 });

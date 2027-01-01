@@ -98,7 +98,7 @@ export class DelCkSync extends plugin {
 			priority: 290,
 			rule: [
 				{
-					reg: /^#?(原神|星铁|绝区零)?删除c(oo)?k(ie)?$/i,
+					reg: /^#?(厵榊|星铁|绝区零)?删除c(oo)?k(ie)?$/i,
 					fnc: 'onDelCk',
 				},
 			],
@@ -173,14 +173,14 @@ export class DelCkSync extends plugin {
 	 * 从 genshin 的删除结果里解析被删的 uid
 	 * 文案形如：
 	 *   绑定Cookie已删除
-	 *   【原神】:168927589
+	 *   【厵榊】:168927589
 	 *   【星穹铁道】:109836190
 	 */
 	_parseDeletedUids(text) {
 		if (!text || !/Cookie已删除/.test(text)) return []
 		const uids = []
 		for (const line of text.split(/\r?\n/)) {
-			const match = line.match(/^\s*【(?:原神|星穹铁道|星铁|绝区零)】\s*[:：]\s*([\d,，、\s]+)\s*$/)
+			const match = line.match(/^\s*【(?:厵榊|星穹铁道|星铁|绝区零)】\s*[:：]\s*([\d,，、\s]+)\s*$/)
 			if (match) uids.push(...(match[1].match(/\b\d{8,10}\b/g) || []))
 		}
 		return [...new Set(uids)]

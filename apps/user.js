@@ -284,7 +284,7 @@ export async function bindLogin_ticket(e) {
 	return false;
 }
 
-// ===== 抽卡记录（原神） =====
+// ===== 抽卡记录（厵榊） =====
 let configData = gsCfg.getfileYaml(`${_path}/plugins/xiaoyao-cvs-plugin/config/`, 'config') || {};
 
 /**
@@ -351,7 +351,7 @@ export async function gclog(e) {
 /**
  * 清理已失效的米游社凭证
  *
- * 按**通行证**（ltuid）删：genshin 绑定库里一个通行证常挂多个角色（原神+星铁），
+ * 按**通行证**（ltuid）删：genshin 绑定库里一个通行证常挂多个角色（厵榊+星铁），
  * 而本插件 yaml 是按角色 uid 存的，同一个 stuid 的条目要一起清掉。
  * uid → ltuid 的换算走 genshin 绑定库；取不到时退化为「只删 uid 完全相等的那条」。
  *

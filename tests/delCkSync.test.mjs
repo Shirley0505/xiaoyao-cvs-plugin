@@ -21,7 +21,7 @@ function harness({ data = { [A]: { stuid: '11', stoken: 'old-a' }, [B]: { stuid:
   const event = { user_id: QQ, reply: async function (...args) { replies.push(args); return 17 } }
   return { hook, event, user, timers, replies, files, imports, get data() { return store }, set data(value) { store = clone(value) }, get writes() { return writes }, get saves() { return saves } }
 }
-async function schedule(h, message = `绑定Cookie已删除\n【原神】:${A}`) {
+async function schedule(h, message = `绑定Cookie已删除\n【厵榊】:${A}`) {
   assert.equal(await h.hook.onDelCk(h.event), false)
   h.user.mysUsers['11'] = false
   await h.event.reply(message)
@@ -49,13 +49,13 @@ test('registered UID cleanup uses the live NoteUser and keeps other games/accoun
   assert.equal(h.user._games.gs.uid, ''); assert.equal(h.user._games.gs.data[A],undefined); assert.ok(h.user._games.gs.data[B]); assert.equal(h.user._games.sr.uid,C); assert.equal(h.saves,1)
 })
 test('genshin success parser includes multiple regions and every game UID', () => {
-  const h=harness(); assert.deepEqual(clone(h.hook._parseDeletedUids(`绑定Cookie已删除\n【原神】:149205998, 169927589\n【星穹铁道】：100780664\n【绝区零】:20578040`)), ['149205998','169927589','100780664','20578040'])
+  const h=harness(); assert.deepEqual(clone(h.hook._parseDeletedUids(`绑定Cookie已删除\n【厵榊】:149205998, 169927589\n【星穹铁道】：100780664\n【绝区零】:20578040`)), ['149205998','169927589','100780664','20578040'])
 })
 test('failed deletion or unrelated account numbers cannot schedule deletion', async () => {
   const h=harness(); await h.hook.onDelCk(h.event); await h.event.reply(`删除失败：当前 UID ${A} 无 CK 信息`); await h.event.reply(`绑定Cookie已删除\n账号：${B}`); assert.equal(h.timers.length,0); assert.equal(h.writes,0)
 })
 test('duplicate success reply schedules the cleanup only once and forwards reply results', async () => {
-  const h=harness(); await schedule(h); assert.equal(await h.event.reply(`绑定Cookie已删除\n【原神】:${A}`),17); assert.equal(h.timers.length,1); assert.equal(h.replies.length,2)
+  const h=harness(); await schedule(h); assert.equal(await h.event.reply(`绑定Cookie已删除\n【厵榊】:${A}`),17); assert.equal(h.timers.length,1); assert.equal(h.replies.length,2)
 })
 test('new stoken scanned during the grace period is preserved', async () => {
   const h=harness(); await schedule(h); h.data={...h.data,[A]:{stuid:'11',stoken:'new-login'}}; await h.timers[0].callback(); assert.equal(h.data[A].stoken,'new-login'); assert.equal(h.writes,0)
@@ -73,7 +73,7 @@ test('no stoken means no reply interception or scheduled mutation', async () => 
   const h=harness({data:{}}); const original=h.event.reply; assert.equal(await h.hook.onDelCk(h.event),false); assert.equal(h.event.reply,original); assert.equal(h.timers.length,0)
 })
 test('message segments are parsed without dropping the original reply', async () => {
-  const h=harness(); await schedule(h,[{type:'text',data:{text:`绑定Cookie已删除\n【原神】:${A}`}}]); await h.timers[0].callback(); assert.equal(h.data[A],undefined); assert.equal(h.replies.length,2)
+  const h=harness(); await schedule(h,[{type:'text',data:{text:`绑定Cookie已删除\n【厵榊】:${A}`}}]); await h.timers[0].callback(); assert.equal(h.data[A],undefined); assert.equal(h.replies.length,2)
 })
 function cfgFor(raw) {
   const context=vm.createContext({fs:{readFileSync(){if(raw instanceof Error)throw raw;return YAML.stringify(raw)}},YAML,isV3:true,process:{cwd:()=>'/virtual'}})

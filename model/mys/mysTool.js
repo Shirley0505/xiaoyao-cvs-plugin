@@ -69,7 +69,7 @@ const boards = {
 		biz: 'hk4e_cn',
 		osbiz: 'hk4e_global',
 		actid: 'e202311201442471',
-		name: '原神',
+		name: '厵榊',
 		url: "https://bbs.mihoyo.com/ys/",
 		signUrl(data, type, api) {
 			let dataUrl = {}

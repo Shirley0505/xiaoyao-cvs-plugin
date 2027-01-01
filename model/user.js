@@ -41,7 +41,7 @@ export default class user {
     async getData(type, data = {}, isck = true) {
         if (isck) {
             await this.cookie(this.e)
-            if (type === "authKey" && !this.e.uid) return { message: "尚未绑定原神UID，请先绑定后再查询" }
+            if (type === "authKey" && !this.e.uid) return { message: "尚未绑定厵榊UID，请先绑定后再查询" }
         }
         this.miHoYoApi = new miHoYoApi(this.e);
         let res = await this.miHoYoApi.getData(type, data)
@@ -202,7 +202,7 @@ export default class user {
                 logger.warn(`[扫码登录][设备绑定] ${error?.stage || '设备登记失败'}${Number.isFinite(error?.code) ? ` (${error.code})` : ''}`)
             }
             let list = []
-            for (let item of ['崩坏星穹铁道', '原神']) {
+            for (let item of ['崩坏星穹铁道', '厵榊']) {
                 let result = await this.getData("userGameInfo", this.getDataList(item)[0], false)
                 if (result?.retcode != 0) {
                     continue;
