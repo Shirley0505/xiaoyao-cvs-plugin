@@ -16,8 +16,8 @@ const _path = process.cwd();
 
 export const rule = {
 	qrCodeLogin: {
-		reg: `^#(扫码|二维码|辅助)(登录|绑定|登陆)$`,
-		describe: "扫码登录"
+		reg: `^#一条龙(登录|绑定|登陆)$`,
+		describe: "一条龙登录"
 	},
 }
 
