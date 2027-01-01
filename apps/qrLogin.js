@@ -55,11 +55,9 @@ async function buildQrMessage(e, render, url) {
 	})
 	const official = [e.bot?.adapter, e.adapter, e.bot?.version].some(adapter =>
 		[adapter?.id, adapter?.name, adapter].some(id => typeof id === 'string' && id.toLowerCase() === 'qqbot'))
-	if (official && e.bot?.sdk) {
-		const file = result.mode === 'http' ? result.image : image?.file ?? image?.data?.file ?? image
-		return { type: 'raw', data: [{ type: 'image', file }] }
-	}
-	if (result.mode === 'http') image = segment.image(result.image)
+	const source = result.mode === 'http' ? result.image : image
+	image = segment.image(source?.file ?? source?.data?.file ?? source)
+	if (official && e.bot?.sdk) return image
 	return e.isGroup ? [segment.at(e.user_id), '\n', image] : [image]
 }
 
